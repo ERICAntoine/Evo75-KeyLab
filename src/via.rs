@@ -106,7 +106,10 @@ fn find_via_report_id(reports: &[Report]) -> Option<u8> {
 }
 
 fn inspect_best_effort(device: &HidDevice) -> (ReportIds, String) {
-    let fallback = ReportIds { input: 0, output: 0 };
+    let fallback = ReportIds {
+        input: 0,
+        output: 0,
+    };
     let mut raw = vec![0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
     let Ok(len) = device.get_report_descriptor(&mut raw) else {
         return (fallback, "Descripteur HID non exposé (ID 0)".into());
@@ -273,11 +276,26 @@ fn write_zone(
     } else {
         pct_to_hw(zone.speed, STRIP_MAX_SPEED)
     };
-    exchange(device, output, ids, &[SET, channel, VAL_EFFECT, zone.effect])?;
+    exchange(
+        device,
+        output,
+        ids,
+        &[SET, channel, VAL_EFFECT, zone.effect],
+    )?;
     if zone.effect != 0 {
-        exchange(device, output, ids, &[SET, channel, VAL_BRIGHTNESS, hw_brightness])?;
+        exchange(
+            device,
+            output,
+            ids,
+            &[SET, channel, VAL_BRIGHTNESS, hw_brightness],
+        )?;
         exchange(device, output, ids, &[SET, channel, VAL_SPEED, hw_speed])?;
-        exchange(device, output, ids, &[SET, channel, VAL_COLOR, zone.hue, zone.saturation])?;
+        exchange(
+            device,
+            output,
+            ids,
+            &[SET, channel, VAL_COLOR, zone.hue, zone.saturation],
+        )?;
     }
     let _ = exchange(device, output, ids, &[SAVE, channel]);
     Ok(())
