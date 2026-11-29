@@ -1,0 +1,75 @@
+name: Publier une release Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de release (ex. v0.3.0)"
+        required: true
+        default: "v0.3.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier le format Rust
+        run: cargo fmt --check
+      - name: Compiler KeyLab
+        run: cargo build --release --bins
+      - name: Lancer le diagnostic HID
+        run: .\target\release\diagnostic.exe
+      - name: Vérifier le runtime WebView2
+        shell: pwsh
+        run: |
+          $paths = @("${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application", "$env:LOCALAPPDATA\Microsoft\EdgeWebView\Application")
+          function Find-WebViewRuntime {
+            Get-ChildItem -Path $paths -Filter msedgewebview2.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          if (-not (Find-WebViewRuntime)) {
+            $installer = Join-Path $env:RUNNER_TEMP MicrosoftEdgeWebview2Setup.exe
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+            Start-Process $installer -ArgumentList '/silent','/install' -WindowStyle Hidden -Wait
+          }
+          $runtime = Find-WebViewRuntime
+          if (-not $runtime) { throw 'Runtime WebView2 introuvable.' }
+          "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=$($runtime.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Installer Playwright
+        run: python -m pip install playwright==1.56.0
+      - name: Tester la fenêtre Windows
+        timeout-minutes: 4
+        run: python tests/gui.py
+      - name: Préparer les fichiers de release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\evo75-keylab.exe dist\evo75-keylab.exe
+          Copy-Item target\keylab.png dist\keylab.png
+          $hash = (Get-FileHash dist\evo75-keylab.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  evo75-keylab.exe" | Set-Content -Path dist\SHA256SUMS.txt -NoNewline
+      - name: Publier la release GitHub
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $notes = @'
+          ## Ouvrir KeyLab
+
+          Télécharge **evo75-keylab.exe** ci-dessous et double-clique dessus sous Windows x64 (WebView2 requis). Le fichier **keylab.png** montre l’interface.
+
+          ## Nouveautés (__TAG__)
+
+          - **Interface refondue façon Recompia** : verre dépoli, barre latérale flottante, 3 thèmes (*Dusk*, *Sunrise*, *Meadow*), aperçu 3D interactif de l’Evo75, toasts et raccourcis `Fn` en touches tactiles.
+          - **Protocole VIA V3 complet** : détection USB `VID 0x36B0` fiable, lecture/écriture complète des touches (effet, luminosité, vitesse, couleur HSV), détection automatique du bandeau (canal `0x02`) et **sauvegarde EEPROM (`0x09`)**.
+          - **Diagnostic HID amélioré** : distinction claire USB filaire vs récepteur 2,4 GHz `36B0:3002` avec bannière d’aide si seul le dongle sans fil est détecté.
+          '@.Replace('__TAG__', $tag)
+          $notes | Set-Content -Path dist\release.md -Encoding UTF8
+          gh release create $tag --title "Evo75 KeyLab $tag" --notes-file dist\release.md dist\evo75-keylab.exe dist\keylab.png dist\SHA256SUMS.txt

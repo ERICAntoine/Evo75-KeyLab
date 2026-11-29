@@ -1,19 +1,19 @@
 # Evo75-KeyLab
 
-Application Windows en français pour préparer les profils d’éclairage de l’Evo75 et identifier son récepteur 2,4 GHz. La fenêtre associe une interface locale Tauri à la détection HID en Rust.
+Application Windows en français pour piloter et enregistrer les profils d’éclairage de l’Evo75 via VIA V3, avec une interface en verre dépoli Tauri inspirée de Recompia et un diagnostic HID en Rust.
 
 ## Ouvrir l’application
 
 Télécharge l’archive **evo75-keylab-windows-x64** depuis une [compilation Windows réussie](https://github.com/ERICAntoine/Evo75-KeyLab/actions/workflows/windows.yml). Extrais le ZIP et double-clique sur **evo75-keylab.exe**. La fenêtre utilise le [runtime Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-- **Éclairage** affiche un aperçu des touches et du bandeau. Pour chaque zone, choisis une teinte, une luminosité et un effet. Les raccourcis affichés commandent les LED du clavier et le bouton **Ouvrir Ticktype** ouvre le configurateur du fabricant dans le navigateur.
-- **Profils** donne accès à Bureau, Crépuscule et Nuit. KeyLab enregistre automatiquement les modifications sur ce PC.
-- **Diagnostic** recherche le récepteur `36B0:3002` et affiche les collections HID présentes. **Actualiser** relance la recherche après un changement de connexion.
+- **Éclairage** affiche un aperçu interactif des touches et du bandeau, 3 thèmes d’ambiance (*Dusk*, *Sunrise*, *Meadow*) et les contrôles complets (effet, couleur, luminosité, vitesse). **Appliquer au clavier** envoie les réglages au firmware VIA V3 et les enregistre en EEPROM ; **Lire le clavier (VIA)** synchronise l’état réel du clavier dans le profil actif.
+- **Profils** gère les profils locaux (*Bureau*, *Crépuscule*, *Nuit*) enregistrés sur ce PC.
+- **Diagnostic** inspecte tous les périphériques Evoworks (`VID 36B0`) — USB filaire et récepteur 2,4 GHz `36B0:3002` — ainsi que l’interface Raw HID `0xFF60:0x0061` et le handshake VIA V3.
 
-Dans **Sur le clavier**, **Tester VIA** interroge la version du protocole puis lit la couleur du canal RGB Matrix standard. Si ces lectures aboutissent, **Envoyer la teinte des touches** écrit la teinte et la saturation et les relit. Le bandeau, la luminosité et les effets restent locaux. Pour le réglage matériel, consulte le [manuel Evo75](https://ticktype.com/pages/product-user-manual-evo75).
+> **Important (USB vs 2,4 GHz) :** le récepteur 2,4 GHz (`36B0:3002`) est détecté pour le diagnostic, mais ne relaie pas les écritures VIA. Branche l’Evo75 en câble **USB-C** et bascule le commutateur en mode filaire pour lire ou appliquer l’éclairage.
 
 ## Développement
 
-Sur Windows x64 avec Rust stable MSVC, les outils de compilation Visual Studio et WebView2, lance `cargo run` depuis le dépôt. La commande `cargo run --bin diagnostic` ouvre le diagnostic en console.
+Sur Windows x64 avec Rust stable MSVC, les outils de compilation Visual Studio et WebView2, lance `cargo run` depuis le dépôt. La commande `cargo run --bin diagnostic` ouvre le diagnostic HID en console.
 
-La compilation Windows exécute le diagnostic puis teste la fenêtre, la navigation entre les trois vues et la persistance des profils. La capture de l’interface est disponible dans l’archive **apercu-keylab** du même workflow.
+La compilation Windows vérifie le format Rust (`cargo fmt --check`), compile les binaires release, exécute `diagnostic.exe` puis valide la fenêtre native et les interactions UI dans Edge.

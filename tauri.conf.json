@@ -1,6 +1,6 @@
 {
   "productName": "Evo75 KeyLab",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "identifier": "io.github.ericantoine.evo75keylab",
   "build": {
     "frontendDist": "ui"
@@ -11,10 +11,10 @@
       {
         "label": "main",
         "title": "Evo75 KeyLab",
-        "width": 1160,
-        "height": 815,
-        "minWidth": 700,
-        "minHeight": 550,
+        "width": 1200,
+        "height": 820,
+        "minWidth": 760,
+        "minHeight": 580,
         "resizable": true
       }
     ],

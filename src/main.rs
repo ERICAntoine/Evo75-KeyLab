@@ -3,6 +3,7 @@
 mod via;
 
 use evo75_keylab::{Collection, scan_receiver};
+use via::{LightingRequest, ViaReport};
 
 #[tauri::command]
 async fn scan() -> Result<Vec<Collection>, String> {
@@ -13,10 +14,17 @@ async fn scan() -> Result<Vec<Collection>, String> {
 }
 
 #[tauri::command]
-async fn query_via(color: Option<[u8; 2]>) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || via::communicate(color))
+async fn probe_via() -> Result<ViaReport, String> {
+    tauri::async_runtime::spawn_blocking(via::probe)
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn apply_lighting(request: LightingRequest) -> Result<ViaReport, String> {
+    tauri::async_runtime::spawn_blocking(move || via::apply(request))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -26,7 +34,12 @@ fn open_configurator() -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![scan, query_via, open_configurator])
+        .invoke_handler(tauri::generate_handler![
+            scan,
+            probe_via,
+            apply_lighting,
+            open_configurator
+        ])
         .run(tauri::generate_context!())
         .expect("Le démarrage de KeyLab a échoué");
 }

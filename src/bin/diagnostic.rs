@@ -5,12 +5,20 @@ fn main() -> ExitCode {
     let status = match evo75_keylab::scan_receiver() {
         Ok(collections) => {
             if collections.is_empty() {
-                println!("Aucun récepteur 36B0:3002 détecté.");
+                println!("Aucun périphérique Evo75 (VID 36B0) détecté.");
             }
             for item in collections {
+                let via_tag = if item.via_ready { "VIA" } else { "-" };
                 println!(
-                    "{} | interface {} | page 0x{:04X} | usage 0x{:04X}",
-                    item.product, item.interface, item.usage_page, item.usage
+                    "{} [{}] | {:04X}:{:04X} | interface {} | page 0x{:04X} | usage 0x{:04X} | {}",
+                    item.product,
+                    item.connection,
+                    item.vendor_id,
+                    item.product_id,
+                    item.interface,
+                    item.usage_page,
+                    item.usage,
+                    via_tag
                 );
             }
             ExitCode::SUCCESS
