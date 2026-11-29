@@ -143,7 +143,9 @@ pub fn communicate(color: Option<[u8; 2]>) -> Result<String, String> {
     };
     let info = match devices.as_slice() {
         [info] => *info,
-        [] => return Err("Interface VIA Evo75 introuvable. Branche le clavier en mode USB.".into()),
+        [] => {
+            return Err("Interface VIA Evo75 introuvable. Branche le clavier en mode USB.".into());
+        }
         _ => return Err(format!("Plusieurs interfaces VIA Evo75 en {connection}.")),
     };
     let open = || {

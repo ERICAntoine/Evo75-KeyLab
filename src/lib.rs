@@ -9,7 +9,10 @@ pub fn evo75_connection(device: &DeviceInfo) -> Option<&'static str> {
         return Some("2,4 GHz");
     }
     let product = device.product_string()?.to_ascii_lowercase();
-    let name: String = product.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let name: String = product
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect();
     name.contains("evo75").then_some("USB")
 }
 
